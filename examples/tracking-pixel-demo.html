@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Email Tracking Pixel Demo</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            line-height: 1.6;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .email-preview {
+            border: 1px solid #ddd;
+            padding: 20px;
+            margin-top: 20px;
+            border-radius: 5px;
+        }
+        .tracking-info {
+            background-color: #f5f5f5;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 20px;
+        }
+        button {
+            background-color: #4CAF50;
+            color: white;
+            padding: 10px 15px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        input, textarea {
+            width: 100%;
+            padding: 8px;
+            margin: 8px 0;
+            display: inline-block;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        label {
+            font-weight: bold;
+        }
+        pre {
+            background-color: #f8f8f8;
+            padding: 10px;
+            border-radius: 5px;
+            overflow-x: auto;
+        }
+    </style>
+</head>
+<body>
+    <h1>Email Tracking Pixel Demo</h1>
+    
+    <div>
+        <h2>Create Tracking Pixel</h2>
+        <form id="trackingForm">
+            <div>
+                <label for="subject">Email Subject:</label>
+                <input type="text" id="subject" name="subject" value="Meeting Follow-up" required>
+            </div>
+            <div>
+                <label for="recipientEmail">Recipient Email:</label>
+                <input type="email" id="recipientEmail" name="recipientEmail" value="recipient@example.com" required>
+            </div>
+            <div>
+                <label for="recipientName">Recipient Name:</label>
+                <input type="text" id="recipientName" name="recipientName" value="John Doe">
+            </div>
+            <div>
+                <label for="emailContent">Email Content:</label>
+                <textarea id="emailContent" name="emailContent" rows="6" required>
+Dear John,
+
+Thank you for meeting with me yesterday. As discussed, I'm sending you the project proposal.
+
+Please review it and let me know your thoughts.
+
+Best regards,
+Jane Smith
+
+P.S. Here's a link to our website: <a href="https://example.com">Example.com</a>
+                </textarea>
+            </div>
+            <button type="submit">Generate Tracking Pixel</button>
+        </form>
+    </div>
+    
+    <div class="tracking-info" id="trackingInfo" style="display: none;">
+        <h2>Tracking Information</h2>
+        <div>
+            <strong>Tracking ID:</strong> <span id="trackingId"></span>
+        </div>
+        <div>
+            <strong>Tracking Pixel URL:</strong> <span id="trackingPixelUrl"></span>
+        </div>
+        <div>
+            <h3>Tracking Pixel HTML:</h3>
+            <pre id="trackingPixelHtml"></pre>
+        </div>
+    </div>
+    
+    <div class="email-preview" id="emailPreview" style="display: none;">
+        <h2>Email Preview (with Tracking)</h2>
+        <div id="emailPreviewContent"></div>
+    </div>
+    
+    <script>
+        document.getElementById('trackingForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            // Get form values
+            const subject = document.getElementById('subject').value;
+            const recipientEmail = document.getElementById('recipientEmail').value;
+            const recipientName = document.getElementById('recipientName').value;
+            const emailContent = document.getElementById('emailContent').value;
+            
+            try {
+                // In a real application, this would be an API call to your backend
+                // For demo purposes, we'll simulate the response
+                const trackingData = await simulateCreateTrackingPixel({
+                    emailSubject: subject,
+                    recipientEmail: recipientEmail,
+                    recipientName: recipientName,
+                    sentFrom: 'Web Demo'
+                });
+                
+                // Display tracking information
+                document.getElementById('trackingId').textContent = trackingData.trackingId;
+                document.getElementById('trackingPixelUrl').textContent = trackingData.trackingPixelUrl;
+                
+                // Generate tracking pixel HTML
+                const trackingPixelHtml = `<img src="${trackingData.trackingPixelUrl}" width="1" height="1" alt="" style="display:none" />`;
+                document.getElementById('trackingPixelHtml').textContent = trackingPixelHtml;
+                
+                // Process email content with tracking
+                const processedEmail = processEmailContent(emailContent, trackingData.trackingId, trackingData.trackingPixelUrl);
+                document.getElementById('emailPreviewContent').innerHTML = processedEmail;
+                
+                // Show tracking info and email preview
+                document.getElementById('trackingInfo').style.display = 'block';
+                document.getElementById('emailPreview').style.display = 'block';
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Error generating tracking pixel: ' + error.message);
+            }
+        });
+        
+        // Simulate API call to create tracking pixel
+        async function simulateCreateTrackingPixel(data) {
+            // In a real application, this would be an actual API call
+            // For demo purposes, we'll simulate the response
+            
+            // Generate a random tracking ID
+            const trackingId = 'track_' + Math.random().toString(36).substring(2, 15);
+            
+            // Simulate API response
+            return {
+                id: 123,
+                trackingId: trackingId,
+                trackingPixelUrl: `https://your-api-url/api/email-tracker/pixel/${trackingId}`,
+                trackingInfo: data
+            };
+        }
+        
+        // Process email content with tracking
+        function processEmailContent(emailContent, trackingId, trackingPixelUrl) {
+            // Add tracking pixel
+            let processedContent = emailContent + `\n\n<img src="${trackingPixelUrl}" width="1" height="1" alt="" style="display:none" />`;
+            
+            // Wrap links with tracking URLs
+            const linkRegex = /<a\s+(?:[^>]*?\s+)?href="([^"]*)"([^>]*)>(.*?)<\/a>/gi;
+            processedContent = processedContent.replace(linkRegex, (match, url, attributes, text) => {
+                // Skip if it's already a tracking link or a mailto link
+                if (url.includes('/api/email-tracker/link/') || url.startsWith('mailto:')) {
+                    return match;
+                }
+                
+                // Create tracking URL
+                const trackingUrl = `https://your-api-url/api/email-tracker/link/${trackingId}?url=${encodeURIComponent(url)}`;
+                
+                // Return the wrapped link
+                return `<a href="${trackingUrl}"${attributes}>${text}</a>`;
+            });
+            
+            return processedContent;
+        }
+    </script>
+</body>
+</html> 

@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login - Email Tracking Dashboard</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-color: #f8f9fa;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+    }
+    .login-container {
+      max-width: 400px;
+      width: 100%;
+      padding: 20px;
+    }
+    .card {
+      border-radius: 10px;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+      border: none;
+    }
+    .card-header {
+      background-color: #fff;
+      border-bottom: 1px solid #eee;
+      font-weight: 600;
+      text-align: center;
+      padding: 20px;
+      border-radius: 10px 10px 0 0 !important;
+    }
+    .btn-primary {
+      border-radius: 5px;
+      padding: 10px;
+      font-weight: 500;
+    }
+    .form-control {
+      border-radius: 5px;
+      padding: 10px 15px;
+    }
+    .logo {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    .logo h1 {
+      font-weight: 700;
+      color: #4e73df;
+      margin-bottom: 5px;
+    }
+    .logo p {
+      color: #6c757d;
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="login-container">
+    <div class="logo">
+      <h1>Email Tracker</h1>
+      <p>Track your email opens and clicks</p>
+    </div>
+    
+    <div class="card">
+      <div class="card-header">
+        Login to Dashboard
+      </div>
+      <div class="card-body p-4">
+        <div id="alertContainer"></div>
+        
+        <form id="loginForm">
+          <div class="mb-3">
+            <label for="email" class="form-label">Email address</label>
+            <input type="email" class="form-control" id="email" required>
+          </div>
+          <div class="mb-3">
+            <label for="password" class="form-label">Password</label>
+            <input type="password" class="form-control" id="password" required>
+          </div>
+          <div class="d-grid gap-2">
+            <button type="submit" class="btn btn-primary">Login</button>
+          </div>
+        </form>
+        
+        <div class="text-center mt-3">
+          <a href="#" class="text-decoration-none">Forgot password?</a>
+        </div>
+      </div>
+    </div>
+    
+    <div class="text-center mt-3">
+      <p class="text-muted">Don't have an account? <a href="#" class="text-decoration-none">Contact your administrator</a></p>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    // Configuration
+    const API_BASE_URL = '/api';
+    
+    // Check if already logged in
+    const token = localStorage.getItem('token');
+    if (token) {
+      window.location.href = '/';
+    }
+    
+    // Initialize the page
+    document.addEventListener('DOMContentLoaded', () => {
+      setupEventListeners();
+    });
+    
+    // Set up event listeners
+    function setupEventListeners() {
+      document.getElementById('loginForm').addEventListener('submit', handleLogin);
+    }
+    
+    // Handle login form submission
+    async function handleLogin(e) {
+      e.preventDefault();
+      
+      const email = document.getElementById('email').value;
+      const password = document.getElementById('password').value;
+      
+      try {
+        // Show loading state
+        const submitButton = e.target.querySelector('button[type="submit"]');
+        submitButton.disabled = true;
+        submitButton.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Logging in...';
+        
+        // Clear previous alerts
+        document.getElementById('alertContainer').innerHTML = '';
+        
+        // Send login request
+        const response = await fetch(`${API_BASE_URL}/auth/login`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ email, password })
+        });
+        
+        const data = await response.json();
+        
+        if (response.ok && data.token) {
+          // Store token and redirect to dashboard
+          localStorage.setItem('token', data.token);
+          window.location.href = '/';
+        } else {
+          // Show error message
+          showAlert('danger', data.message || 'Login failed. Please check your credentials and try again.');
+        }
+      } catch (error) {
+        console.error('Login error:', error);
+        showAlert('danger', 'An error occurred during login. Please try again later.');
+      } finally {
+        // Reset button state
+        const submitButton = e.target.querySelector('button[type="submit"]');
+        submitButton.disabled = false;
+        submitButton.textContent = 'Login';
+      }
+    }
+    
+    // Show alert message
+    function showAlert(type, message) {
+      const alertContainer = document.getElementById('alertContainer');
+      alertContainer.innerHTML = `
+        <div class="alert alert-${type} alert-dismissible fade show" role="alert">
+          ${message}
+          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+      `;
+    }
+  </script>
+</body>
+</html> 

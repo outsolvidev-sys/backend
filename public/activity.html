@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Email Activity Details</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-color: #f8f9fa;
+    }
+    .card {
+      border-radius: 10px;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+      margin-bottom: 20px;
+      border: none;
+    }
+    .card-header {
+      background-color: #fff;
+      border-bottom: 1px solid #eee;
+      font-weight: 600;
+      border-radius: 10px 10px 0 0 !important;
+    }
+    .event-card {
+      border-left: 4px solid #4e73df;
+      margin-bottom: 15px;
+      transition: transform 0.2s;
+    }
+    .event-card:hover {
+      transform: translateY(-2px);
+    }
+    .event-card.opened {
+      border-left-color: #1cc88a;
+    }
+    .event-card.clicked {
+      border-left-color: #f6c23e;
+    }
+    .event-icon {
+      font-size: 1.5rem;
+      margin-right: 10px;
+    }
+    .event-time {
+      font-size: 0.85rem;
+      color: #6c757d;
+    }
+    .event-details {
+      font-size: 0.9rem;
+      margin-top: 5px;
+    }
+    .event-location, .event-device {
+      display: flex;
+      align-items: center;
+      margin-top: 5px;
+    }
+    .event-location i, .event-device i {
+      margin-right: 5px;
+      color: #6c757d;
+    }
+    .recipient-info {
+      display: flex;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .recipient-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background-color: #4e73df;
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      margin-right: 10px;
+    }
+    .navbar-brand {
+      font-weight: 700;
+    }
+    .nav-link {
+      font-weight: 500;
+    }
+  </style>
+</head>
+<body>
+  <!-- Navigation -->
+  <nav class="navbar navbar-expand-lg navbar-dark bg-primary mb-4">
+    <div class="container">
+      <a class="navbar-brand" href="/">Email Tracking Dashboard</a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="navbarNav">
+        <ul class="navbar-nav me-auto">
+          <li class="nav-item">
+            <a class="nav-link" href="/">Dashboard</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link active" href="#">Activity Details</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="#">Settings</a>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container">
+    <div class="row mb-4">
+      <div class="col-12">
+        <nav aria-label="breadcrumb">
+          <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="/">Dashboard</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Activity Details</li>
+          </ol>
+        </nav>
+      </div>
+    </div>
+
+    <!-- Activity Details -->
+    <div class="card mb-4">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span>Email Activity Details</span>
+        <a href="/" class="btn btn-sm btn-outline-primary">Back to Dashboard</a>
+      </div>
+      <div class="card-body">
+        <div class="row">
+          <div class="col-md-8">
+            <h4 id="emailSubject">Loading...</h4>
+            <div class="recipient-info">
+              <div class="recipient-avatar" id="recipientInitials"></div>
+              <div>
+                <div id="recipientName">Loading...</div>
+                <div class="text-muted" id="recipientEmail">loading@example.com</div>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-4 text-md-end">
+            <div class="text-muted mb-2">Sent Date</div>
+            <div id="sentDate">Loading...</div>
+            <div class="text-muted mt-2">Sent From</div>
+            <div id="sentFrom">Loading...</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Activity Timeline -->
+    <div class="card">
+      <div class="card-header">Activity Timeline</div>
+      <div class="card-body">
+        <div id="eventsTimeline">
+          <!-- Events will be loaded here -->
+          <div class="text-center py-5">
+            <div class="spinner-border text-primary" role="status">
+              <span class="visually-hidden">Loading...</span>
+            </div>
+            <p class="mt-2">Loading activity events...</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    // Configuration
+    const API_BASE_URL = '/api';
+    let userToken = localStorage.getItem('token') || '';
+
+    // Check if token exists, if not redirect to login
+    if (!userToken) {
+      alert('Please log in to access the activity details');
+      window.location.href = '/login.html';
+    }
+
+    // Get activity ID from URL
+    const urlParams = new URLSearchParams(window.location.search);
+    const activityId = urlParams.get('id');
+
+    if (!activityId) {
+      alert('Activity ID is required');
+      window.location.href = '/';
+    }
+
+    // Initialize the page
+    document.addEventListener('DOMContentLoaded', () => {
+      loadActivityDetails();
+    });
+
+    // Load activity details
+    async function loadActivityDetails() {
+      try {
+        const response = await fetch(`${API_BASE_URL}/email-tracker/${activityId}`, {
+          headers: {
+            'Authorization': `Bearer ${userToken}`
+          }
+        });
+        
+        if (!response.ok) {
+          throw new Error('Failed to load activity details');
+        }
+        
+        const data = await response.json();
+        
+        if (data.success) {
+          renderActivityDetails(data.data);
+          renderEventsTimeline(data.data.events);
+        } else {
+          throw new Error(data.message || 'Failed to load activity details');
+        }
+      } catch (error) {
+        console.error('Error loading activity details:', error);
+        document.getElementById('eventsTimeline').innerHTML = `
+          <div class="alert alert-danger" role="alert">
+            Error loading activity details: ${error.message}
+          </div>
+        `;
+      }
+    }
+
+    // Render activity details
+    function renderActivityDetails(activity) {
+      document.title = `Activity: ${activity.subject}`;
+      
+      document.getElementById('emailSubject').textContent = activity.subject;
+      
+      const recipientName = activity.recipient.name || 'Unknown';
+      document.getElementById('recipientName').textContent = recipientName;
+      document.getElementById('recipientEmail').textContent = activity.recipient.email;
+      
+      // Set recipient initials
+      const initials = getInitials(recipientName);
+      document.getElementById('recipientInitials').textContent = initials;
+      
+      document.getElementById('sentDate').textContent = new Date(activity.sentDate).toLocaleString();
+      document.getElementById('sentFrom').textContent = activity.sentFrom;
+    }
+
+    // Render events timeline
+    function renderEventsTimeline(events) {
+      const timelineContainer = document.getElementById('eventsTimeline');
+      
+      if (!events || events.length === 0) {
+        timelineContainer.innerHTML = `
+          <div class="text-center py-5">
+            <p>No events found for this activity.</p>
+          </div>
+        `;
+        return;
+      }
+      
+      timelineContainer.innerHTML = '';
+      
+      events.forEach(event => {
+        const eventCard = document.createElement('div');
+        eventCard.className = `card event-card ${event.type}`;
+        
+        const eventIcon = event.type === 'opened' 
+          ? '<i class="event-icon">👁️</i>' 
+          : '<i class="event-icon">🔗</i>';
+        
+        const eventTitle = event.type === 'opened' 
+          ? 'Email Opened' 
+          : 'Link Clicked';
+        
+        const linkInfo = event.linkUrl 
+          ? `<div class="event-details">Link: <a href="${event.linkUrl}" target="_blank">${event.linkUrl}</a></div>` 
+          : '';
+        
+        eventCard.innerHTML = `
+          <div class="card-body">
+            <div class="d-flex justify-content-between align-items-start">
+              <div class="d-flex align-items-center">
+                ${eventIcon}
+                <div>
+                  <h5 class="mb-0">${eventTitle}</h5>
+                  <div class="event-time">${event.formattedTimestamp}</div>
+                </div>
+              </div>
+            </div>
+            ${linkInfo}
+            <div class="event-location">
+              <i>📍</i> ${event.location}
+            </div>
+            <div class="event-device">
+              <i>💻</i> ${event.device}
+            </div>
+          </div>
+        `;
+        
+        timelineContainer.appendChild(eventCard);
+      });
+    }
+
+    // Helper function to get initials from name
+    function getInitials(name) {
+      if (!name) return '?';
+      
+      const parts = name.split(' ');
+      if (parts.length === 1) {
+        return parts[0].charAt(0).toUpperCase();
+      }
+      
+      return (parts[0].charAt(0) + parts[parts.length - 1].charAt(0)).toUpperCase();
+    }
+  </script>
+</body>
+</html> 

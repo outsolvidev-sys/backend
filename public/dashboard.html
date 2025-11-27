@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Email Tracking Dashboard</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-color: #f8f9fa;
+    }
+    .card {
+      border-radius: 10px;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+      margin-bottom: 20px;
+      border: none;
+    }
+    .card-header {
+      background-color: #fff;
+      border-bottom: 1px solid #eee;
+      font-weight: 600;
+      border-radius: 10px 10px 0 0 !important;
+    }
+    .stat-card {
+      text-align: center;
+      padding: 20px;
+    }
+    .stat-value {
+      font-size: 2.5rem;
+      font-weight: 700;
+      margin-bottom: 5px;
+    }
+    .stat-label {
+      font-size: 0.9rem;
+      color: #6c757d;
+    }
+    .trend-up {
+      color: #28a745;
+    }
+    .trend-down {
+      color: #dc3545;
+    }
+    .trend-indicator {
+      font-size: 0.9rem;
+      margin-left: 5px;
+    }
+    .table-container {
+      overflow-x: auto;
+    }
+    .navbar-brand {
+      font-weight: 700;
+    }
+    .nav-link {
+      font-weight: 500;
+    }
+    .btn-export {
+      border-radius: 20px;
+      padding: 5px 15px;
+      font-size: 0.8rem;
+      margin-right: 5px;
+    }
+  </style>
+</head>
+<body>
+  <!-- Navigation -->
+  <nav class="navbar navbar-expand-lg navbar-dark bg-primary mb-4">
+    <div class="container">
+      <a class="navbar-brand" href="#">Email Tracking Dashboard</a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="navbarNav">
+        <ul class="navbar-nav me-auto">
+          <li class="nav-item">
+            <a class="nav-link active" href="#">Dashboard</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="#">Activities</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="#">Settings</a>
+          </li>
+        </ul>
+        <div class="d-flex">
+          <div class="dropdown">
+            <button class="btn btn-light dropdown-toggle" type="button" id="timeFilterDropdown" data-bs-toggle="dropdown">
+              Last 90 Days
+            </button>
+            <ul class="dropdown-menu" id="timeFilterMenu">
+              <li><a class="dropdown-item" href="#" data-value="last7days">Last 7 Days</a></li>
+              <li><a class="dropdown-item" href="#" data-value="last30days">Last 30 Days</a></li>
+              <li><a class="dropdown-item active" href="#" data-value="last90days">Last 90 Days</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container">
+    <!-- Stats Overview -->
+    <div class="row mb-4" id="statsRow">
+      <div class="col-md-4">
+        <div class="card stat-card">
+          <div class="stat-value" id="emailsSentValue">0</div>
+          <div class="stat-label">Emails Sent</div>
+          <div class="trend-indicator" id="emailsSentTrend"></div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="card stat-card">
+          <div class="stat-value" id="emailsOpenedValue">0</div>
+          <div class="stat-label">Emails Opened</div>
+          <div class="trend-indicator" id="emailsOpenedTrend"></div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="card stat-card">
+          <div class="stat-value" id="linksClickedValue">0</div>
+          <div class="stat-label">Links Clicked</div>
+          <div class="trend-indicator" id="linksClickedTrend"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Charts -->
+    <div class="row mb-4">
+      <div class="col-md-6">
+        <div class="card">
+          <div class="card-header">Device Distribution</div>
+          <div class="card-body">
+            <canvas id="deviceChart"></canvas>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="card">
+          <div class="card-header">Open Rate Over Time</div>
+          <div class="card-body">
+            <canvas id="openRateChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Recent Activities -->
+    <div class="card mb-4">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span>Recent Email Activities</span>
+        <div>
+          <button class="btn btn-sm btn-outline-secondary btn-export" data-format="csv">CSV</button>
+          <button class="btn btn-sm btn-outline-secondary btn-export" data-format="xlsx">XLSX</button>
+          <button class="btn btn-sm btn-outline-secondary btn-export" data-format="pdf">PDF</button>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="table-container">
+          <table class="table table-hover">
+            <thead>
+              <tr>
+                <th>Subject</th>
+                <th>Recipient</th>
+                <th>Sent Date</th>
+                <th>Opens</th>
+                <th>Clicks</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="activitiesTableBody">
+              <!-- Activities will be loaded here -->
+            </tbody>
+          </table>
+        </div>
+        <div class="d-flex justify-content-between align-items-center mt-3">
+          <div>
+            Showing <span id="pageStart">0</span> to <span id="pageEnd">0</span> of <span id="totalItems">0</span> entries
+          </div>
+          <nav>
+            <ul class="pagination" id="pagination">
+              <!-- Pagination will be generated here -->
+            </ul>
+          </nav>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    // Configuration
+    const API_BASE_URL = '/api';
+    let currentPage = 0;
+    let pageSize = 10;
+    let timeFilter = 'last90days';
+    let userToken = localStorage.getItem('token') || '';
+
+    // Check if token exists, if not redirect to login
+    if (!userToken) {
+      alert('Please log in to access the dashboard');
+      window.location.href = '/login.html';
+    }
+
+    // Initialize charts
+    let deviceChart;
+    let openRateChart;
+
+    // Initialize the dashboard
+    document.addEventListener('DOMContentLoaded', () => {
+      // Set up event listeners
+      setupEventListeners();
+      
+      // Load dashboard data
+      loadDashboardData();
+    });
+
+    // Set up event listeners
+    function setupEventListeners() {
+      // Time filter dropdown
+      document.querySelectorAll('#timeFilterMenu .dropdown-item').forEach(item => {
+        item.addEventListener('click', (e) => {
+          e.preventDefault();
+          const value = e.target.getAttribute('data-value');
+          timeFilter = value;
+          
+          // Update dropdown button text
+          document.getElementById('timeFilterDropdown').textContent = e.target.textContent;
+          
+          // Update active class
+          document.querySelectorAll('#timeFilterMenu .dropdown-item').forEach(i => {
+            i.classList.remove('active');
+          });
+          e.target.classList.add('active');
+          
+          // Reload dashboard data
+          loadDashboardData();
+        });
+      });
+      
+      // Export buttons
+      document.querySelectorAll('.btn-export').forEach(button => {
+        button.addEventListener('click', (e) => {
+          const format = e.target.getAttribute('data-format');
+          exportData(format);
+        });
+      });
+    }
+
+    // Load all dashboard data
+    async function loadDashboardData() {
+      try {
+        await Promise.all([
+          loadStats(),
+          loadDeviceDistribution(),
+          loadActivities()
+        ]);
+        
+        // For demo purposes, initialize open rate chart with dummy data
+        initOpenRateChart();
+      } catch (error) {
+        console.error('Error loading dashboard data:', error);
+        alert('Error loading dashboard data. Please try again later.');
+      }
+    }
+
+    // Load statistics
+    async function loadStats() {
+      try {
+        const response = await fetch(`${API_BASE_URL}/email-tracker/stats/overview?timeFilter=${timeFilter}`, {
+          headers: {
+            'Authorization': `Bearer ${userToken}`
+          }
+        });
+        
+        if (!response.ok) {
+          throw new Error('Failed to load statistics');
+        }
+        
+        const data = await response.json();
+        
+        if (data.success) {
+          // Update stats cards
+          updateStatsCard('emailsSent', data.data.emailsSent);
+          updateStatsCard('emailsOpened', data.data.emailsOpened);
+          updateStatsCard('linksClicked', data.data.linksClicked);
+        }
+      } catch (error) {
+        console.error('Error loading statistics:', error);
+      }
+    }
+
+    // Update stats card with data
+    function updateStatsCard(id, data) {
+      document.getElementById(`${id}Value`).textContent = data.formattedValue;
+      
+      const trendElement = document.getElementById(`${id}Trend`);
+      trendElement.textContent = `${data.change}% ${data.trend === 'up' ? '↑' : '↓'}`;
+      trendElement.className = `trend-indicator trend-${data.trend}`;
+    }
+
+    // Load device distribution
+    async function loadDeviceDistribution() {
+      try {
+        const timeRange = timeFilter === 'last7days' ? '7d' : timeFilter === 'last30days' ? '30d' : '90d';
+        const response = await fetch(`${API_BASE_URL}/email-tracker/stats/devices?timeRange=${timeRange}`, {
+          headers: {
+            'Authorization': `Bearer ${userToken}`
+          }
+        });
+        
+        if (!response.ok) {
+          throw new Error('Failed to load device distribution');
+        }
+        
+        const data = await response.json();
+        
+        if (data.success) {
+          initDeviceChart(data.deviceData);
+        }
+      } catch (error) {
+        console.error('Error loading device distribution:', error);
+      }
+    }
+
+    // Initialize device distribution chart
+    function initDeviceChart(deviceData) {
+      const ctx = document.getElementById('deviceChart').getContext('2d');
+      
+      // Destroy existing chart if it exists
+      if (deviceChart) {
+        deviceChart.destroy();
+      }
+      
+      // Create new chart
+      deviceChart = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: deviceData.map(item => item.name),
+          datasets: [{
+            data: deviceData.map(item => item.value),
+            backgroundColor: [
+              '#4e73df',
+              '#1cc88a',
+              '#36b9cc',
+              '#f6c23e'
+            ],
+            hoverBackgroundColor: [
+              '#2e59d9',
+              '#17a673',
+              '#2c9faf',
+              '#dda20a'
+            ],
+            hoverBorderColor: "rgba(234, 236, 244, 1)",
+          }]
+        },
+        options: {
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'bottom'
+            }
+          },
+          cutout: '70%'
+        }
+      });
+    }
+
+    // Initialize open rate chart with dummy data (for demo)
+    function initOpenRateChart() {
+      const ctx = document.getElementById('openRateChart').getContext('2d');
+      
+      // Destroy existing chart if it exists
+      if (openRateChart) {
+        openRateChart.destroy();
+      }
+      
+      // Generate labels based on time filter
+      let labels = [];
+      if (timeFilter === 'last7days') {
+        labels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+      } else if (timeFilter === 'last30days') {
+        labels = Array.from({length: 4}, (_, i) => `Week ${i+1}`);
+      } else {
+        labels = ['Jan', 'Feb', 'Mar'];
+      }
+      
+      // Generate random data for demo
+      const sentData = labels.map(() => Math.floor(Math.random() * 50) + 10);
+      const openedData = sentData.map(val => Math.floor(val * (Math.random() * 0.5 + 0.3)));
+      
+      // Create new chart
+      openRateChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: labels,
+          datasets: [
+            {
+              label: 'Emails Sent',
+              data: sentData,
+              backgroundColor: 'rgba(78, 115, 223, 0.05)',
+              borderColor: 'rgba(78, 115, 223, 1)',
+              pointBackgroundColor: 'rgba(78, 115, 223, 1)',
+              pointBorderColor: '#fff',
+              pointRadius: 3,
+              pointHoverRadius: 5,
+              fill: true
+            },
+            {
+              label: 'Emails Opened',
+              data: openedData,
+              backgroundColor: 'rgba(28, 200, 138, 0.05)',
+              borderColor: 'rgba(28, 200, 138, 1)',
+              pointBackgroundColor: 'rgba(28, 200, 138, 1)',
+              pointBorderColor: '#fff',
+              pointRadius: 3,
+              pointHoverRadius: 5,
+              fill: true
+            }
+          ]
+        },
+        options: {
+          maintainAspectRatio: false,
+          scales: {
+            y: {
+              beginAtZero: true
+            }
+          },
+          plugins: {
+            legend: {
+              position: 'bottom'
+            }
+          }
+        }
+      });
+    }
+
+    // Load activities
+    async function loadActivities() {
+      try {
+        const response = await fetch(`${API_BASE_URL}/email-tracker?page=${currentPage}&size=${pageSize}&timeFilter=${timeFilter}`, {
+          headers: {
+            'Authorization': `Bearer ${userToken}`
+          }
+        });
+        
+        if (!response.ok) {
+          throw new Error('Failed to load activities');
+        }
+        
+        const data = await response.json();
+        
+        if (data.success) {
+          renderActivitiesTable(data.content);
+          renderPagination(data.pageable);
+        }
+      } catch (error) {
+        console.error('Error loading activities:', error);
+      }
+    }
+
+    // Render activities table
+    function renderActivitiesTable(activities) {
+      const tableBody = document.getElementById('activitiesTableBody');
+      tableBody.innerHTML = '';
+      
+      if (activities.length === 0) {
+        const row = document.createElement('tr');
+        row.innerHTML = `<td colspan="6" class="text-center">No activities found</td>`;
+        tableBody.appendChild(row);
+        return;
+      }
+      
+      activities.forEach(activity => {
+        const row = document.createElement('tr');
+        
+        const sentDate = new Date(activity.sentDate).toLocaleString();
+        
+        row.innerHTML = `
+          <td>${activity.emailSubject}</td>
+          <td>${activity.recipientName ? activity.recipientName : ''} <span class="text-muted">&lt;${activity.recipientEmail}&gt;</span></td>
+          <td>${sentDate}</td>
+          <td>${activity.eventCount || 0}</td>
+          <td>${activity.clickCount || 0}</td>
+          <td>
+            <button class="btn btn-sm btn-primary" onclick="viewActivity('${activity.id}')">View</button>
+          </td>
+        `;
+        
+        tableBody.appendChild(row);
+      });
+    }
+
+    // Render pagination
+    function renderPagination(pageable) {
+      const pagination = document.getElementById('pagination');
+      pagination.innerHTML = '';
+      
+      // Update page info
+      document.getElementById('pageStart').textContent = pageable.pageNumber * pageable.pageSize + 1;
+      document.getElementById('pageEnd').textContent = Math.min((pageable.pageNumber + 1) * pageable.pageSize, pageable.totalElements);
+      document.getElementById('totalItems').textContent = pageable.totalElements;
+      
+      // Previous button
+      const prevItem = document.createElement('li');
+      prevItem.className = `page-item ${pageable.pageNumber === 0 ? 'disabled' : ''}`;
+      prevItem.innerHTML = `<a class="page-link" href="#" onclick="changePage(${pageable.pageNumber - 1})">Previous</a>`;
+      pagination.appendChild(prevItem);
+      
+      // Page numbers
+      const totalPages = pageable.totalPages;
+      const currentPage = pageable.pageNumber;
+      
+      // Determine which page numbers to show
+      let startPage = Math.max(0, currentPage - 2);
+      let endPage = Math.min(totalPages - 1, currentPage + 2);
+      
+      // Ensure we always show 5 pages if possible
+      if (endPage - startPage < 4) {
+        if (startPage === 0) {
+          endPage = Math.min(4, totalPages - 1);
+        } else if (endPage === totalPages - 1) {
+          startPage = Math.max(0, totalPages - 5);
+        }
+      }
+      
+      // Add first page if not included
+      if (startPage > 0) {
+        const firstItem = document.createElement('li');
+        firstItem.className = 'page-item';
+        firstItem.innerHTML = `<a class="page-link" href="#" onclick="changePage(0)">1</a>`;
+        pagination.appendChild(firstItem);
+        
+        if (startPage > 1) {
+          const ellipsisItem = document.createElement('li');
+          ellipsisItem.className = 'page-item disabled';
+          ellipsisItem.innerHTML = `<a class="page-link" href="#">...</a>`;
+          pagination.appendChild(ellipsisItem);
+        }
+      }
+      
+      // Add page numbers
+      for (let i = startPage; i <= endPage; i++) {
+        const pageItem = document.createElement('li');
+        pageItem.className = `page-item ${i === currentPage ? 'active' : ''}`;
+        pageItem.innerHTML = `<a class="page-link" href="#" onclick="changePage(${i})">${i + 1}</a>`;
+        pagination.appendChild(pageItem);
+      }
+      
+      // Add last page if not included
+      if (endPage < totalPages - 1) {
+        if (endPage < totalPages - 2) {
+          const ellipsisItem = document.createElement('li');
+          ellipsisItem.className = 'page-item disabled';
+          ellipsisItem.innerHTML = `<a class="page-link" href="#">...</a>`;
+          pagination.appendChild(ellipsisItem);
+        }
+        
+        const lastItem = document.createElement('li');
+        lastItem.className = 'page-item';
+        lastItem.innerHTML = `<a class="page-link" href="#" onclick="changePage(${totalPages - 1})">${totalPages}</a>`;
+        pagination.appendChild(lastItem);
+      }
+      
+      // Next button
+      const nextItem = document.createElement('li');
+      nextItem.className = `page-item ${pageable.pageNumber === pageable.totalPages - 1 ? 'disabled' : ''}`;
+      nextItem.innerHTML = `<a class="page-link" href="#" onclick="changePage(${pageable.pageNumber + 1})">Next</a>`;
+      pagination.appendChild(nextItem);
+    }
+
+    // Change page
+    function changePage(page) {
+      currentPage = page;
+      loadActivities();
+    }
+
+    // View activity details
+    function viewActivity(id) {
+      // Redirect to activity details page
+      window.location.href = `/activity.html?id=${id}`;
+    }
+
+    // Export data
+    function exportData(format) {
+      const url = `${API_BASE_URL}/email-tracker/export?format=${format}&timeFilter=${timeFilter}`;
+      
+      // Create a hidden iframe to download the file
+      const iframe = document.createElement('iframe');
+      iframe.style.display = 'none';
+      iframe.src = url;
+      
+      // Add authorization header
+      iframe.onload = function() {
+        try {
+          iframe.contentWindow.document.body.appendChild(
+            iframe.contentWindow.document.createElement('script')
+          ).textContent = `
+            fetch('${url}', {
+              headers: {
+                'Authorization': 'Bearer ${userToken}'
+              }
+            })
+            .then(response => response.blob())
+            .then(blob => {
+              const url = window.URL.createObjectURL(blob);
+              const a = document.createElement('a');
+              a.style.display = 'none';
+              a.href = url;
+              a.download = 'email-tracking-export.${format}';
+              document.body.appendChild(a);
+              a.click();
+              window.URL.revokeObjectURL(url);
+            });
+          `;
+        } catch (e) {
+          console.error('Error in iframe:', e);
+        }
+      };
+      
+      document.body.appendChild(iframe);
+      
+      // Remove iframe after a delay
+      setTimeout(() => {
+        document.body.removeChild(iframe);
+      }, 5000);
+    }
+  </script>
+</body>
+</html> 
