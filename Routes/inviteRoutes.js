@@ -53,7 +53,8 @@ router.post("/", authMiddleware, async (req, res) => {
         `Invitation to join ${group.name}`,
         `<p>You have been invited to join <strong>${group.name}</strong> managed by <strong>${group.manager_name}</strong> (<strong>${group.manager_email}</strong>).</p>
          <p>Click the link below to accept the invitation:</p>
-         <a href="${inviteLink}">${inviteLink}</a>`
+         <a href="${inviteLink}">${inviteLink}</a>`,
+        "invitation" // Use invitation email address
       );
   
       res.json({ message: "Invite sent successfully!", inviteId: newInvite.id });

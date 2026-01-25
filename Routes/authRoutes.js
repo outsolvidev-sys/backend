@@ -64,7 +64,8 @@ router.post("/register", async (req, res) => {
     await sendEmail(
       email,
       "Verify Your Email",
-      `<h3>Click the link below to verify your email:</h3><a href="${verifyUrl}">${verifyUrl}</a><br><br> This link will expire in 1 hour.`
+      `<h3>Click the link below to verify your email:</h3><a href="${verifyUrl}">${verifyUrl}</a><br><br> This link will expire in 1 hour.`,
+      "onboarding" // Use onboarding email address
     );
 
     res
@@ -233,7 +234,8 @@ router.post("/resend-verification", async (req, res) => {
     await sendEmail(
       email,
       "New Verification Link",
-      `<h3>Click the link below to verify your email:</h3><a href="${verifyUrl}">${verifyUrl}</a><br><br> This link will expire in 1 hour.`
+      `<h3>Click the link below to verify your email:</h3><a href="${verifyUrl}">${verifyUrl}</a><br><br> This link will expire in 1 hour.`,
+      "onboarding" // Use onboarding email address
     );
 
     res.json({ message: "A new verification email has been sent." });
