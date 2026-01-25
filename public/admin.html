@@ -1,0 +1,1084 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Panel - Email Tracking Dashboard</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-color: #f8f9fa;
+    }
+    .card {
+      border-radius: 10px;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+      margin-bottom: 20px;
+      border: none;
+    }
+    .card-header {
+      background-color: #fff;
+      border-bottom: 1px solid #eee;
+      font-weight: 600;
+      border-radius: 10px 10px 0 0 !important;
+    }
+    .nav-tabs {
+      border-bottom: 2px solid #dee2e6;
+    }
+    .nav-tabs .nav-link {
+      border: none;
+      color: #6c757d;
+      font-weight: 500;
+      padding: 10px 20px;
+    }
+    .nav-tabs .nav-link.active {
+      background-color: #fff;
+      color: #0d6efd;
+      border-bottom: 3px solid #0d6efd;
+    }
+    .stat-card {
+      text-align: center;
+      padding: 20px;
+    }
+    .stat-value {
+      font-size: 2rem;
+      font-weight: 700;
+      color: #0d6efd;
+    }
+    .stat-label {
+      font-size: 0.9rem;
+      color: #6c757d;
+    }
+    .badge-status {
+      padding: 5px 10px;
+      border-radius: 12px;
+      font-size: 0.8rem;
+    }
+    .badge-active { background-color: #d4edda; color: #155724; }
+    .badge-inactive { background-color: #f8d7da; color: #721c24; }
+    .badge-invited { background-color: #fff3cd; color: #856404; }
+    .action-buttons .btn {
+      padding: 3px 8px;
+      font-size: 0.8rem;
+      margin-right: 3px;
+    }
+    .table-responsive {
+      overflow-x: auto;
+    }
+    .navbar-brand {
+      font-weight: 700;
+    }
+    .pagination {
+      margin: 0;
+    }
+    .search-filter-bar {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+  </style>
+</head>
+<body>
+  <!-- Navigation -->
+  <nav class="navbar navbar-expand-lg navbar-dark bg-primary mb-4">
+    <div class="container-fluid">
+      <a class="navbar-brand" href="#">Email Tracking Dashboard</a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="navbarNav">
+        <ul class="navbar-nav me-auto">
+          <li class="nav-item">
+            <a class="nav-link" href="/dashboard.html">Dashboard</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link active" href="/admin.html">Admin Panel</a>
+          </li>
+        </ul>
+        <div class="d-flex align-items-center">
+          <span class="text-white me-3" id="adminUserName">Admin</span>
+          <button class="btn btn-outline-light btn-sm" onclick="logout()">Logout</button>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container-fluid">
+    <!-- Stats Overview -->
+    <div class="row mb-4" id="statsRow">
+      <div class="col-lg-3 col-md-6 mb-3">
+        <div class="card stat-card">
+          <div class="stat-value" id="totalUsersValue">0</div>
+          <div class="stat-label">Total Users</div>
+        </div>
+      </div>
+      <div class="col-lg-3 col-md-6 mb-3">
+        <div class="card stat-card">
+          <div class="stat-value" id="totalGroupsValue">0</div>
+          <div class="stat-label">Total Groups</div>
+        </div>
+      </div>
+      <div class="col-lg-3 col-md-6 mb-3">
+        <div class="card stat-card">
+          <div class="stat-value" id="totalEmailsValue">0</div>
+          <div class="stat-label">Emails Sent</div>
+        </div>
+      </div>
+      <div class="col-lg-3 col-md-6 mb-3">
+        <div class="card stat-card">
+          <div class="stat-value" id="activeUsersValue">0</div>
+          <div class="stat-label">Active Users</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tabs Navigation -->
+    <ul class="nav nav-tabs mb-3" role="tablist">
+      <li class="nav-item">
+        <button class="nav-link active" id="users-tab" data-bs-toggle="tab" data-bs-target="#users" type="button">Users</button>
+      </li>
+      <li class="nav-item">
+        <button class="nav-link" id="groups-tab" data-bs-toggle="tab" data-bs-target="#groups" type="button">Groups</button>
+      </li>
+      <li class="nav-item">
+        <button class="nav-link" id="trackers-tab" data-bs-toggle="tab" data-bs-target="#trackers" type="button">Email Trackers</button>
+      </li>
+    </ul>
+
+    <!-- Tab Content -->
+    <div class="tab-content">
+      <!-- USERS TAB -->
+      <div class="tab-pane fade show active" id="users">
+        <div class="card">
+          <div class="card-header">
+            <div class="row align-items-center">
+              <div class="col-md-6">
+                <h5 class="mb-0">User Management</h5>
+              </div>
+              <div class="col-md-6">
+                <div class="search-filter-bar justify-content-md-end">
+                  <input type="text" class="form-control form-control-sm" id="userSearch"
+                         placeholder="Search users..." style="max-width: 200px;">
+                  <select class="form-select form-select-sm" id="roleFilter" style="max-width: 130px;">
+                    <option value="">All Roles</option>
+                    <option value="admin">Admin</option>
+                    <option value="manager">Manager</option>
+                    <option value="member">Member</option>
+                  </select>
+                  <button class="btn btn-sm btn-outline-secondary" onclick="refreshUsers()">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                      <path fill-rule="evenodd" d="M8 3a5 5 0 1 0 4.546 2.914.5.5 0 0 1 .908-.417A6 6 0 1 1 8 2v1z"/>
+                      <path d="M8 4.466V.534a.25.25 0 0 1 .41-.192l2.36 1.966c.12.1.12.284 0 .384L8.41 4.658A.25.25 0 0 1 8 4.466z"/>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="table-responsive">
+              <table class="table table-hover">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Status</th>
+                    <th>Last Login</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="usersTableBody">
+                  <tr>
+                    <td colspan="7" class="text-center py-4">
+                      <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <!-- Pagination -->
+            <div class="d-flex justify-content-between align-items-center mt-3">
+              <div>
+                <small class="text-muted">
+                  Showing <span id="userPageStart">0</span> to <span id="userPageEnd">0</span> of <span id="userTotalItems">0</span>
+                </small>
+              </div>
+              <nav>
+                <ul class="pagination pagination-sm mb-0" id="userPagination"></ul>
+              </nav>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- GROUPS TAB -->
+      <div class="tab-pane fade" id="groups">
+        <div class="card">
+          <div class="card-header">
+            <div class="row align-items-center">
+              <div class="col-md-6">
+                <h5 class="mb-0">Group Management</h5>
+              </div>
+              <div class="col-md-6">
+                <div class="search-filter-bar justify-content-md-end">
+                  <input type="text" class="form-control form-control-sm" id="groupSearch"
+                         placeholder="Search groups..." style="max-width: 200px;">
+                  <button class="btn btn-sm btn-outline-secondary" onclick="refreshGroups()">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                      <path fill-rule="evenodd" d="M8 3a5 5 0 1 0 4.546 2.914.5.5 0 0 1 .908-.417A6 6 0 1 1 8 2v1z"/>
+                      <path d="M8 4.466V.534a.25.25 0 0 1 .41-.192l2.36 1.966c.12.1.12.284 0 .384L8.41 4.658A.25.25 0 0 1 8 4.466z"/>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="table-responsive">
+              <table class="table table-hover">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Manager</th>
+                    <th>Owner</th>
+                    <th>Members</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="groupsTableBody">
+                  <tr>
+                    <td colspan="7" class="text-center py-4">
+                      <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <!-- Pagination -->
+            <div class="d-flex justify-content-between align-items-center mt-3">
+              <div>
+                <small class="text-muted">
+                  Showing <span id="groupPageStart">0</span> to <span id="groupPageEnd">0</span> of <span id="groupTotalItems">0</span>
+                </small>
+              </div>
+              <nav>
+                <ul class="pagination pagination-sm mb-0" id="groupPagination"></ul>
+              </nav>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TRACKERS TAB -->
+      <div class="tab-pane fade" id="trackers">
+        <div class="card">
+          <div class="card-header">
+            <div class="row align-items-center">
+              <div class="col-md-6">
+                <h5 class="mb-0">Email Tracker Management</h5>
+              </div>
+              <div class="col-md-6">
+                <div class="search-filter-bar justify-content-md-end">
+                  <input type="text" class="form-control form-control-sm" id="trackerSearch"
+                         placeholder="Search trackers..." style="max-width: 200px;">
+                  <button class="btn btn-sm btn-outline-secondary" onclick="refreshTrackers()">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                      <path fill-rule="evenodd" d="M8 3a5 5 0 1 0 4.546 2.914.5.5 0 0 1 .908-.417A6 6 0 1 1 8 2v1z"/>
+                      <path d="M8 4.466V.534a.25.25 0 0 1 .41-.192l2.36 1.966c.12.1.12.284 0 .384L8.41 4.658A.25.25 0 0 1 8 4.466z"/>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="table-responsive">
+              <table class="table table-hover">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Subject</th>
+                    <th>Recipient</th>
+                    <th>Sender</th>
+                    <th>Sent Date</th>
+                    <th>Opens</th>
+                    <th>Clicks</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="trackersTableBody">
+                  <tr>
+                    <td colspan="8" class="text-center py-4">
+                      <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <!-- Pagination -->
+            <div class="d-flex justify-content-between align-items-center mt-3">
+              <div>
+                <small class="text-muted">
+                  Showing <span id="trackerPageStart">0</span> to <span id="trackerPageEnd">0</span> of <span id="trackerTotalItems">0</span>
+                </small>
+              </div>
+              <nav>
+                <ul class="pagination pagination-sm mb-0" id="trackerPagination"></ul>
+              </nav>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALS -->
+
+  <!-- Edit User Modal -->
+  <div class="modal fade" id="editUserModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Edit User</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <form id="editUserForm">
+            <input type="hidden" id="editUserId">
+            <div class="mb-3">
+              <label class="form-label">Name</label>
+              <input type="text" class="form-control" id="editUserName" required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Email</label>
+              <input type="email" class="form-control" id="editUserEmail" required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Role</label>
+              <select class="form-select" id="editUserRole" required>
+                <option value="member">Member</option>
+                <option value="manager">Manager</option>
+                <option value="admin">Admin</option>
+              </select>
+            </div>
+            <div class="mb-3 form-check">
+              <input type="checkbox" class="form-check-input" id="editUserVerified">
+              <label class="form-check-label" for="editUserVerified">
+                Email Verified
+              </label>
+            </div>
+          </form>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-primary" onclick="saveUserChanges()">Save Changes</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Confirmation Modal -->
+  <div class="modal fade" id="deleteConfirmModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header bg-danger text-white">
+          <h5 class="modal-title">Confirm Deletion</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <p id="deleteConfirmMessage">Are you sure you want to delete this item?</p>
+          <div class="alert alert-warning mb-0">
+            <strong>Warning:</strong> This action cannot be undone.
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-danger" id="confirmDeleteBtn">Delete</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Group Modal -->
+  <div class="modal fade" id="editGroupModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Edit Group</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <form id="editGroupForm">
+            <input type="hidden" id="editGroupId">
+            <div class="mb-3">
+              <label class="form-label">Group Name</label>
+              <input type="text" class="form-control" id="editGroupName" required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Manager Name</label>
+              <input type="text" class="form-control" id="editGroupManagerName" required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Manager Email</label>
+              <input type="email" class="form-control" id="editGroupManagerEmail" required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Status</label>
+              <select class="form-select" id="editGroupStatus" required>
+                <option value="active">Active</option>
+                <option value="inactive">Inactive</option>
+              </select>
+            </div>
+          </form>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-primary" onclick="saveGroupChanges()">Save Changes</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    // Configuration
+    const API_BASE_URL = '/api';
+    let userToken = localStorage.getItem('token') || '';
+    let currentUser = null;
+
+    // Pagination state
+    let currentUserPage = 0;
+    let currentGroupPage = 0;
+    let currentTrackerPage = 0;
+    const pageSize = 10;
+
+    // Check authentication and admin role
+    document.addEventListener('DOMContentLoaded', async () => {
+      if (!userToken) {
+        alert('Please log in to access the admin panel');
+        window.location.href = '/login.html';
+        return;
+      }
+
+      // Verify admin role by trying to load stats
+      try {
+        await loadSystemStats();
+        loadUsers();
+      } catch (error) {
+        console.error('Auth error:', error);
+        alert('Access denied. Admin privileges required.');
+        window.location.href = '/dashboard.html';
+      }
+
+      // Set up event listeners
+      setupEventListeners();
+    });
+
+    function setupEventListeners() {
+      // Search filters with debounce
+      document.getElementById('userSearch').addEventListener('input', debounce(() => {
+        currentUserPage = 0;
+        loadUsers();
+      }, 500));
+
+      document.getElementById('roleFilter').addEventListener('change', () => {
+        currentUserPage = 0;
+        loadUsers();
+      });
+
+      document.getElementById('groupSearch').addEventListener('input', debounce(() => {
+        currentGroupPage = 0;
+        loadGroups();
+      }, 500));
+
+      document.getElementById('trackerSearch').addEventListener('input', debounce(() => {
+        currentTrackerPage = 0;
+        loadTrackers();
+      }, 500));
+
+      // Tab changes - load data when tab is shown
+      document.querySelectorAll('button[data-bs-toggle="tab"]').forEach(tab => {
+        tab.addEventListener('shown.bs.tab', (e) => {
+          const target = e.target.getAttribute('data-bs-target');
+          if (target === '#groups') {
+            loadGroups();
+          } else if (target === '#trackers') {
+            loadTrackers();
+          }
+        });
+      });
+    }
+
+    // Debounce helper
+    function debounce(func, wait) {
+      let timeout;
+      return function(...args) {
+        clearTimeout(timeout);
+        timeout = setTimeout(() => func.apply(this, args), wait);
+      };
+    }
+
+    // Load system statistics
+    async function loadSystemStats() {
+      try {
+        const response = await fetch(`${API_BASE_URL}/admin/stats`, {
+          headers: { 'Authorization': `Bearer ${userToken}` }
+        });
+
+        if (!response.ok) {
+          if (response.status === 403 || response.status === 401) {
+            throw new Error('Unauthorized');
+          }
+          throw new Error('Failed to load stats');
+        }
+
+        const data = await response.json();
+
+        if (data.success) {
+          document.getElementById('totalUsersValue').textContent = data.data.totalUsers;
+          document.getElementById('totalGroupsValue').textContent = data.data.totalGroups;
+          document.getElementById('totalEmailsValue').textContent = data.data.totalEmailsSent;
+          document.getElementById('activeUsersValue').textContent = data.data.activeUsers;
+        }
+      } catch (error) {
+        console.error('Error loading stats:', error);
+        throw error;
+      }
+    }
+
+    // Load users
+    async function loadUsers() {
+      try {
+        const search = document.getElementById('userSearch').value;
+        const role = document.getElementById('roleFilter').value;
+
+        const params = new URLSearchParams({
+          page: currentUserPage,
+          size: pageSize,
+          ...(search && { search }),
+          ...(role && { role })
+        });
+
+        const response = await fetch(`${API_BASE_URL}/admin/users?${params}`, {
+          headers: { 'Authorization': `Bearer ${userToken}` }
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+          renderUsersTable(data.content);
+          renderPagination('user', data.pageable);
+        } else {
+          showAlert('danger', data.message || 'Failed to load users');
+        }
+      } catch (error) {
+        console.error('Error loading users:', error);
+        showAlert('danger', 'Failed to load users');
+      }
+    }
+
+    // Render users table
+    function renderUsersTable(users) {
+      const tbody = document.getElementById('usersTableBody');
+
+      if (users.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">No users found</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = '';
+
+      users.forEach(user => {
+        const row = document.createElement('tr');
+
+        const statusClass = user.is_verified ?
+          (user.last_login ? 'badge-active' : 'badge-inactive') :
+          'badge-invited';
+        const statusText = user.is_verified ?
+          (user.last_login ? 'Active' : 'Inactive') :
+          'Invited';
+
+        const lastLogin = user.last_login ?
+          new Date(user.last_login).toLocaleDateString() :
+          'Never';
+
+        row.innerHTML = `
+          <td>${user.id}</td>
+          <td>${user.name}</td>
+          <td>${user.email}</td>
+          <td><span class="badge bg-primary">${user.role}</span></td>
+          <td><span class="badge-status ${statusClass}">${statusText}</span></td>
+          <td>${lastLogin}</td>
+          <td class="action-buttons">
+            <button class="btn btn-sm btn-outline-primary" onclick="editUser(${user.id})">Edit</button>
+            <button class="btn btn-sm btn-outline-danger" onclick="deleteUser(${user.id}, '${user.name.replace(/'/g, "\\'")}')">Delete</button>
+          </td>
+        `;
+
+        tbody.appendChild(row);
+      });
+    }
+
+    // Edit user
+    async function editUser(userId) {
+      try {
+        const response = await fetch(`${API_BASE_URL}/admin/users/${userId}`, {
+          headers: { 'Authorization': `Bearer ${userToken}` }
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+          const user = data.data;
+          document.getElementById('editUserId').value = user.id;
+          document.getElementById('editUserName').value = user.name;
+          document.getElementById('editUserEmail').value = user.email;
+          document.getElementById('editUserRole').value = user.role;
+          document.getElementById('editUserVerified').checked = user.is_verified;
+
+          new bootstrap.Modal(document.getElementById('editUserModal')).show();
+        }
+      } catch (error) {
+        console.error('Error fetching user:', error);
+        showAlert('danger', 'Failed to load user details');
+      }
+    }
+
+    // Save user changes
+    async function saveUserChanges() {
+      const userId = document.getElementById('editUserId').value;
+      const updates = {
+        name: document.getElementById('editUserName').value,
+        email: document.getElementById('editUserEmail').value,
+        role: document.getElementById('editUserRole').value,
+        is_verified: document.getElementById('editUserVerified').checked
+      };
+
+      try {
+        const response = await fetch(`${API_BASE_URL}/admin/users/${userId}`, {
+          method: 'PUT',
+          headers: {
+            'Authorization': `Bearer ${userToken}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(updates)
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+          bootstrap.Modal.getInstance(document.getElementById('editUserModal')).hide();
+          loadUsers();
+          loadSystemStats();
+          showAlert('success', 'User updated successfully');
+        } else {
+          showAlert('danger', data.message || 'Failed to update user');
+        }
+      } catch (error) {
+        console.error('Error updating user:', error);
+        showAlert('danger', 'Error updating user');
+      }
+    }
+
+    // Delete user
+    function deleteUser(userId, userName) {
+      document.getElementById('deleteConfirmMessage').textContent =
+        `Are you sure you want to delete user "${userName}"? This will also delete all their email trackers and group memberships.`;
+
+      const modal = new bootstrap.Modal(document.getElementById('deleteConfirmModal'));
+      modal.show();
+
+      document.getElementById('confirmDeleteBtn').onclick = async () => {
+        try {
+          const response = await fetch(`${API_BASE_URL}/admin/users/${userId}`, {
+            method: 'DELETE',
+            headers: { 'Authorization': `Bearer ${userToken}` }
+          });
+
+          const data = await response.json();
+
+          if (data.success) {
+            modal.hide();
+            loadUsers();
+            loadSystemStats();
+            showAlert('success', 'User deleted successfully');
+          } else {
+            showAlert('danger', data.message || 'Failed to delete user');
+          }
+        } catch (error) {
+          console.error('Error deleting user:', error);
+          showAlert('danger', 'Error deleting user');
+        }
+      };
+    }
+
+    // Load groups
+    async function loadGroups() {
+      try {
+        const search = document.getElementById('groupSearch').value;
+
+        const params = new URLSearchParams({
+          page: currentGroupPage,
+          size: pageSize,
+          ...(search && { search })
+        });
+
+        const response = await fetch(`${API_BASE_URL}/admin/groups?${params}`, {
+          headers: { 'Authorization': `Bearer ${userToken}` }
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+          renderGroupsTable(data.content);
+          renderPagination('group', data.pageable);
+        } else {
+          showAlert('danger', data.message || 'Failed to load groups');
+        }
+      } catch (error) {
+        console.error('Error loading groups:', error);
+        showAlert('danger', 'Failed to load groups');
+      }
+    }
+
+    // Render groups table
+    function renderGroupsTable(groups) {
+      const tbody = document.getElementById('groupsTableBody');
+
+      if (groups.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">No groups found</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = '';
+
+      groups.forEach(group => {
+        const row = document.createElement('tr');
+
+        const ownerInfo = group.Owner ? `${group.Owner.name} (${group.Owner.email})` : 'N/A';
+        const memberCount = group.memberCount || 0;
+        const statusBadge = group.status === 'active' ?
+          '<span class="badge bg-success">Active</span>' :
+          '<span class="badge bg-secondary">Inactive</span>';
+
+        row.innerHTML = `
+          <td>${group.id}</td>
+          <td>${group.name}</td>
+          <td>${group.manager_name}<br><small class="text-muted">${group.manager_email}</small></td>
+          <td><small>${ownerInfo}</small></td>
+          <td>${memberCount}</td>
+          <td>${statusBadge}</td>
+          <td class="action-buttons">
+            <button class="btn btn-sm btn-outline-primary" onclick="editGroup(${group.id})">Edit</button>
+            <button class="btn btn-sm btn-outline-danger" onclick="deleteGroup(${group.id}, '${group.name.replace(/'/g, "\\'")}')">Delete</button>
+          </td>
+        `;
+
+        tbody.appendChild(row);
+      });
+    }
+
+    // Edit group
+    async function editGroup(groupId) {
+      try {
+        const response = await fetch(`${API_BASE_URL}/admin/groups/${groupId}`, {
+          headers: { 'Authorization': `Bearer ${userToken}` }
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+          const group = data.data;
+          document.getElementById('editGroupId').value = group.id;
+          document.getElementById('editGroupName').value = group.name;
+          document.getElementById('editGroupManagerName').value = group.manager_name;
+          document.getElementById('editGroupManagerEmail').value = group.manager_email;
+          document.getElementById('editGroupStatus').value = group.status;
+
+          new bootstrap.Modal(document.getElementById('editGroupModal')).show();
+        }
+      } catch (error) {
+        console.error('Error fetching group:', error);
+        showAlert('danger', 'Failed to load group details');
+      }
+    }
+
+    // Save group changes
+    async function saveGroupChanges() {
+      const groupId = document.getElementById('editGroupId').value;
+      const updates = {
+        name: document.getElementById('editGroupName').value,
+        manager_name: document.getElementById('editGroupManagerName').value,
+        manager_email: document.getElementById('editGroupManagerEmail').value,
+        status: document.getElementById('editGroupStatus').value
+      };
+
+      try {
+        const response = await fetch(`${API_BASE_URL}/admin/groups/${groupId}`, {
+          method: 'PUT',
+          headers: {
+            'Authorization': `Bearer ${userToken}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(updates)
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+          bootstrap.Modal.getInstance(document.getElementById('editGroupModal')).hide();
+          loadGroups();
+          showAlert('success', 'Group updated successfully');
+        } else {
+          showAlert('danger', data.message || 'Failed to update group');
+        }
+      } catch (error) {
+        console.error('Error updating group:', error);
+        showAlert('danger', 'Error updating group');
+      }
+    }
+
+    // Delete group
+    function deleteGroup(groupId, groupName) {
+      document.getElementById('deleteConfirmMessage').textContent =
+        `Are you sure you want to delete group "${groupName}"? This will also remove all group members.`;
+
+      const modal = new bootstrap.Modal(document.getElementById('deleteConfirmModal'));
+      modal.show();
+
+      document.getElementById('confirmDeleteBtn').onclick = async () => {
+        try {
+          const response = await fetch(`${API_BASE_URL}/admin/groups/${groupId}`, {
+            method: 'DELETE',
+            headers: { 'Authorization': `Bearer ${userToken}` }
+          });
+
+          const data = await response.json();
+
+          if (data.success) {
+            modal.hide();
+            loadGroups();
+            loadSystemStats();
+            showAlert('success', 'Group deleted successfully');
+          } else {
+            showAlert('danger', data.message || 'Failed to delete group');
+          }
+        } catch (error) {
+          console.error('Error deleting group:', error);
+          showAlert('danger', 'Error deleting group');
+        }
+      };
+    }
+
+    // Load trackers
+    async function loadTrackers() {
+      try {
+        const search = document.getElementById('trackerSearch').value;
+
+        const params = new URLSearchParams({
+          page: currentTrackerPage,
+          size: pageSize,
+          ...(search && { search })
+        });
+
+        const response = await fetch(`${API_BASE_URL}/admin/trackers?${params}`, {
+          headers: { 'Authorization': `Bearer ${userToken}` }
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+          renderTrackersTable(data.content);
+          renderPagination('tracker', data.pageable);
+        } else {
+          showAlert('danger', data.message || 'Failed to load trackers');
+        }
+      } catch (error) {
+        console.error('Error loading trackers:', error);
+        showAlert('danger', 'Failed to load trackers');
+      }
+    }
+
+    // Render trackers table
+    function renderTrackersTable(trackers) {
+      const tbody = document.getElementById('trackersTableBody');
+
+      if (trackers.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted py-4">No trackers found</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = '';
+
+      trackers.forEach(tracker => {
+        const row = document.createElement('tr');
+
+        const sentDate = tracker.sentDate ?
+          new Date(tracker.sentDate).toLocaleDateString() :
+          'N/A';
+
+        const senderInfo = tracker.User ?
+          `${tracker.User.name}<br><small class="text-muted">${tracker.User.email}</small>` :
+          'N/A';
+
+        const opens = tracker.eventCounts ? tracker.eventCounts.opened : 0;
+        const clicks = tracker.eventCounts ? tracker.eventCounts.clicked : 0;
+
+        row.innerHTML = `
+          <td>${tracker.id}</td>
+          <td>${tracker.emailSubject || 'N/A'}</td>
+          <td>${tracker.recipientEmail}<br><small class="text-muted">${tracker.recipientName || ''}</small></td>
+          <td><small>${senderInfo}</small></td>
+          <td>${sentDate}</td>
+          <td><span class="badge bg-info">${opens}</span></td>
+          <td><span class="badge bg-warning">${clicks}</span></td>
+          <td class="action-buttons">
+            <button class="btn btn-sm btn-outline-danger" onclick="deleteTracker(${tracker.id})">Delete</button>
+          </td>
+        `;
+
+        tbody.appendChild(row);
+      });
+    }
+
+    // Delete tracker
+    function deleteTracker(trackerId) {
+      document.getElementById('deleteConfirmMessage').textContent =
+        'Are you sure you want to delete this email tracker? All associated events will also be deleted.';
+
+      const modal = new bootstrap.Modal(document.getElementById('deleteConfirmModal'));
+      modal.show();
+
+      document.getElementById('confirmDeleteBtn').onclick = async () => {
+        try {
+          const response = await fetch(`${API_BASE_URL}/admin/trackers/${trackerId}`, {
+            method: 'DELETE',
+            headers: { 'Authorization': `Bearer ${userToken}` }
+          });
+
+          const data = await response.json();
+
+          if (data.success) {
+            modal.hide();
+            loadTrackers();
+            loadSystemStats();
+            showAlert('success', 'Tracker deleted successfully');
+          } else {
+            showAlert('danger', data.message || 'Failed to delete tracker');
+          }
+        } catch (error) {
+          console.error('Error deleting tracker:', error);
+          showAlert('danger', 'Error deleting tracker');
+        }
+      };
+    }
+
+    // Pagination renderer
+    function renderPagination(type, pageable) {
+      const paginationContainer = document.getElementById(`${type}Pagination`);
+      paginationContainer.innerHTML = '';
+
+      // Update page info
+      const start = pageable.pageNumber * pageable.pageSize + 1;
+      const end = Math.min((pageable.pageNumber + 1) * pageable.pageSize, pageable.totalElements);
+      document.getElementById(`${type}PageStart`).textContent = pageable.totalElements > 0 ? start : 0;
+      document.getElementById(`${type}PageEnd`).textContent = end;
+      document.getElementById(`${type}TotalItems`).textContent = pageable.totalElements;
+
+      if (pageable.totalPages <= 1) return;
+
+      // Previous button
+      const prevItem = document.createElement('li');
+      prevItem.className = `page-item ${pageable.pageNumber === 0 ? 'disabled' : ''}`;
+      prevItem.innerHTML = `<a class="page-link" href="#" onclick="changePage('${type}', ${pageable.pageNumber - 1}); return false;">Previous</a>`;
+      paginationContainer.appendChild(prevItem);
+
+      // Page numbers
+      const totalPages = pageable.totalPages;
+      const current = pageable.pageNumber;
+      let startPage = Math.max(0, current - 2);
+      let endPage = Math.min(totalPages - 1, current + 2);
+
+      for (let i = startPage; i <= endPage; i++) {
+        const pageItem = document.createElement('li');
+        pageItem.className = `page-item ${i === current ? 'active' : ''}`;
+        pageItem.innerHTML = `<a class="page-link" href="#" onclick="changePage('${type}', ${i}); return false;">${i + 1}</a>`;
+        paginationContainer.appendChild(pageItem);
+      }
+
+      // Next button
+      const nextItem = document.createElement('li');
+      nextItem.className = `page-item ${pageable.pageNumber === totalPages - 1 ? 'disabled' : ''}`;
+      nextItem.innerHTML = `<a class="page-link" href="#" onclick="changePage('${type}', ${pageable.pageNumber + 1}); return false;">Next</a>`;
+      paginationContainer.appendChild(nextItem);
+    }
+
+    // Change page
+    function changePage(type, page) {
+      if (type === 'user') {
+        currentUserPage = page;
+        loadUsers();
+      } else if (type === 'group') {
+        currentGroupPage = page;
+        loadGroups();
+      } else if (type === 'tracker') {
+        currentTrackerPage = page;
+        loadTrackers();
+      }
+    }
+
+    // Refresh functions
+    function refreshUsers() {
+      currentUserPage = 0;
+      loadUsers();
+      loadSystemStats();
+    }
+
+    function refreshGroups() {
+      currentGroupPage = 0;
+      loadGroups();
+      loadSystemStats();
+    }
+
+    function refreshTrackers() {
+      currentTrackerPage = 0;
+      loadTrackers();
+      loadSystemStats();
+    }
+
+    // Show alert
+    function showAlert(type, message) {
+      const alertDiv = document.createElement('div');
+      alertDiv.className = `alert alert-${type} alert-dismissible fade show position-fixed top-0 end-0 m-3`;
+      alertDiv.style.zIndex = '9999';
+      alertDiv.style.minWidth = '300px';
+      alertDiv.innerHTML = `
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+      `;
+      document.body.appendChild(alertDiv);
+
+      setTimeout(() => {
+        alertDiv.remove();
+      }, 5000);
+    }
+
+    // Logout
+    function logout() {
+      localStorage.removeItem('token');
+      window.location.href = '/login.html';
+    }
+  </script>
+</body>
+</html>
