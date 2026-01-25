@@ -82,6 +82,9 @@
           <li class="nav-item">
             <a class="nav-link" href="#">Settings</a>
           </li>
+          <li class="nav-item" id="adminNavItem" style="display: none;">
+            <a class="nav-link" href="/admin.html">Admin Panel</a>
+          </li>
         </ul>
         <div class="d-flex">
           <div class="dropdown">
@@ -625,6 +628,28 @@
         document.body.removeChild(iframe);
       }, 5000);
     }
+
+    // Check if user is admin and show admin link
+    async function checkAdminRole() {
+      try {
+        const response = await fetch(`${API_BASE_URL}/admin/stats`, {
+          headers: { 'Authorization': `Bearer ${userToken}` }
+        });
+
+        if (response.ok) {
+          const adminLink = document.getElementById('adminNavItem');
+          if (adminLink) {
+            adminLink.style.display = 'block';
+          }
+        }
+      } catch (error) {
+        // Not admin or error, keep link hidden
+        console.log('Admin access not available');
+      }
+    }
+
+    // Call admin check on page load
+    checkAdminRole();
   </script>
 </body>
 </html> 

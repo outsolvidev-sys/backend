@@ -14,6 +14,7 @@ const emailTrackerRoutes = require("./Routes/emailTrackerRoutes");
 const emailInsightsRoutes = require("./Routes/emailInsightsRoutes");
 const activitiesRoutes = require("./Routes/activitiesRoutes");
 const eventsRoutes = require("./Routes/eventsRoutes");
+const adminRoutes = require("./Routes/adminRoutes");
 
 const app = express();
 
@@ -24,6 +25,12 @@ app.use(ensureDirectoriesExist()); // Ensure required directories exist
 
 // Serve static files from the public directory
 app.use(express.static(path.join(__dirname, 'public')));
+
+// Remove strict CSP header set by express.static
+app.use((req, res, next) => {
+  res.removeHeader('Content-Security-Policy');
+  next();
+});
 
 // Connect Database
 connectDB();
@@ -37,6 +44,7 @@ app.use("/api/email-tracker", emailTrackerRoutes);
 app.use("/api/email-insights", emailInsightsRoutes);
 app.use("/api/activities", activitiesRoutes);
 app.use("/api/events", eventsRoutes);
+app.use("/api/admin", adminRoutes);
 
 // API 404 handler
 app.use('/api/*', (req, res) => {

@@ -23,6 +23,7 @@
       border-radius: 10px;
       box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
       border: none;
+      transition: all 0.3s ease;
     }
     .card-header {
       background-color: #fff;
@@ -36,10 +37,24 @@
       border-radius: 5px;
       padding: 10px;
       font-weight: 500;
+      transition: all 0.3s ease;
+    }
+    .btn-success-state {
+      background-color: #28a745 !important;
+      border-color: #28a745 !important;
+    }
+    .btn-error-state {
+      background-color: #dc3545 !important;
+      border-color: #dc3545 !important;
     }
     .form-control {
       border-radius: 5px;
       padding: 10px 15px;
+      transition: border-color 0.3s ease;
+    }
+    .form-control:focus {
+      border-color: #4e73df;
+      box-shadow: 0 0 0 0.2rem rgba(78, 115, 223, 0.25);
     }
     .logo {
       text-align: center;
@@ -54,6 +69,91 @@
       color: #6c757d;
       font-size: 0.9rem;
     }
+
+    /* Animations */
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      10%, 30%, 50%, 70%, 90% { transform: translateX(-10px); }
+      20%, 40%, 60%, 80% { transform: translateX(10px); }
+    }
+
+    @keyframes fadeInDown {
+      from {
+        opacity: 0;
+        transform: translateY(-20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes checkmark {
+      0% {
+        stroke-dashoffset: 100;
+      }
+      100% {
+        stroke-dashoffset: 0;
+      }
+    }
+
+    @keyframes pulse {
+      0%, 100% {
+        transform: scale(1);
+      }
+      50% {
+        transform: scale(1.05);
+      }
+    }
+
+    .shake {
+      animation: shake 0.5s;
+    }
+
+    .fade-in-down {
+      animation: fadeInDown 0.5s ease-out;
+    }
+
+    .pulse {
+      animation: pulse 0.5s ease-in-out;
+    }
+
+    .success-checkmark {
+      display: inline-block;
+      width: 20px;
+      height: 20px;
+      margin-right: 5px;
+    }
+
+    .success-checkmark svg {
+      width: 100%;
+      height: 100%;
+    }
+
+    .checkmark-circle {
+      stroke-dasharray: 166;
+      stroke-dashoffset: 166;
+      stroke-width: 2;
+      stroke: #28a745;
+      fill: none;
+      animation: checkmark 0.6s cubic-bezier(0.65, 0, 0.45, 1) forwards;
+    }
+
+    .checkmark-check {
+      transform-origin: 50% 50%;
+      stroke-dasharray: 48;
+      stroke-dashoffset: 48;
+      stroke: #28a745;
+      stroke-width: 3;
+      fill: none;
+      animation: checkmark 0.3s cubic-bezier(0.65, 0, 0.45, 1) 0.4s forwards;
+    }
+
+    .spinner-border-custom {
+      width: 1rem;
+      height: 1rem;
+      border-width: 0.15em;
+    }
   </style>
 </head>
 <body>
@@ -62,14 +162,14 @@
       <h1>Email Tracker</h1>
       <p>Track your email opens and clicks</p>
     </div>
-    
-    <div class="card">
+
+    <div class="card" id="loginCard">
       <div class="card-header">
         Login to Dashboard
       </div>
       <div class="card-body p-4">
         <div id="alertContainer"></div>
-        
+
         <form id="loginForm">
           <div class="mb-3">
             <label for="email" class="form-label">Email address</label>
@@ -80,16 +180,16 @@
             <input type="password" class="form-control" id="password" required>
           </div>
           <div class="d-grid gap-2">
-            <button type="submit" class="btn btn-primary">Login</button>
+            <button type="submit" class="btn btn-primary" id="loginBtn">Login</button>
           </div>
         </form>
-        
+
         <div class="text-center mt-3">
           <a href="#" class="text-decoration-none">Forgot password?</a>
         </div>
       </div>
     </div>
-    
+
     <div class="text-center mt-3">
       <p class="text-muted">Don't have an account? <a href="#" class="text-decoration-none">Contact your administrator</a></p>
     </div>
@@ -99,39 +199,40 @@
   <script>
     // Configuration
     const API_BASE_URL = '/api';
-    
+
     // Check if already logged in
     const token = localStorage.getItem('token');
     if (token) {
       window.location.href = '/';
     }
-    
+
     // Initialize the page
     document.addEventListener('DOMContentLoaded', () => {
       setupEventListeners();
     });
-    
+
     // Set up event listeners
     function setupEventListeners() {
       document.getElementById('loginForm').addEventListener('submit', handleLogin);
     }
-    
+
     // Handle login form submission
     async function handleLogin(e) {
       e.preventDefault();
-      
+
       const email = document.getElementById('email').value;
       const password = document.getElementById('password').value;
-      
+      const submitButton = document.getElementById('loginBtn');
+      const loginCard = document.getElementById('loginCard');
+
       try {
         // Show loading state
-        const submitButton = e.target.querySelector('button[type="submit"]');
         submitButton.disabled = true;
-        submitButton.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Logging in...';
-        
+        submitButton.innerHTML = '<span class="spinner-border spinner-border-custom" role="status" aria-hidden="true"></span> Logging in...';
+
         // Clear previous alerts
         document.getElementById('alertContainer').innerHTML = '';
-        
+
         // Send login request
         const response = await fetch(`${API_BASE_URL}/auth/login`, {
           method: 'POST',
@@ -140,38 +241,94 @@
           },
           body: JSON.stringify({ email, password })
         });
-        
+
         const data = await response.json();
-        
+
         if (response.ok && data.token) {
-          // Store token and redirect to dashboard
+          // Show success state
+          submitButton.classList.add('btn-success-state');
+          submitButton.innerHTML = `
+            <span class="success-checkmark">
+              <svg viewBox="0 0 52 52">
+                <circle class="checkmark-circle" cx="26" cy="26" r="25"/>
+                <path class="checkmark-check" fill="none" d="M14.1 27.2l7.1 7.2 16.7-16.8"/>
+              </svg>
+            </span>
+            Login Successful!
+          `;
+
+          loginCard.classList.add('pulse');
+
+          showAlert('success', 'Login successful! Redirecting to dashboard...');
+
+          // Store token and redirect after animation
           localStorage.setItem('token', data.token);
-          window.location.href = '/';
+          setTimeout(() => {
+            window.location.href = '/';
+          }, 1500);
         } else {
-          // Show error message
+          // Show error state
+          submitButton.classList.add('btn-error-state');
+          submitButton.innerHTML = '✗ Login Failed';
+
+          loginCard.classList.add('shake');
+          setTimeout(() => {
+            loginCard.classList.remove('shake');
+          }, 500);
+
           showAlert('danger', data.message || 'Login failed. Please check your credentials and try again.');
+
+          // Reset button after 2 seconds
+          setTimeout(() => {
+            resetButton();
+          }, 2000);
         }
       } catch (error) {
         console.error('Login error:', error);
-        showAlert('danger', 'An error occurred during login. Please try again later.');
-      } finally {
-        // Reset button state
-        const submitButton = e.target.querySelector('button[type="submit"]');
-        submitButton.disabled = false;
-        submitButton.textContent = 'Login';
+
+        // Show error state
+        submitButton.classList.add('btn-error-state');
+        submitButton.innerHTML = '✗ Connection Error';
+
+        loginCard.classList.add('shake');
+        setTimeout(() => {
+          loginCard.classList.remove('shake');
+        }, 500);
+
+        showAlert('danger', 'Unable to connect to server. Please check your connection and try again.');
+
+        // Reset button after 2 seconds
+        setTimeout(() => {
+          resetButton();
+        }, 2000);
       }
     }
-    
+
+    // Reset button to original state
+    function resetButton() {
+      const submitButton = document.getElementById('loginBtn');
+      submitButton.disabled = false;
+      submitButton.classList.remove('btn-success-state', 'btn-error-state');
+      submitButton.textContent = 'Login';
+    }
+
     // Show alert message
     function showAlert(type, message) {
       const alertContainer = document.getElementById('alertContainer');
+      const iconMap = {
+        'success': '✓',
+        'danger': '✗',
+        'warning': '⚠',
+        'info': 'ℹ'
+      };
+
       alertContainer.innerHTML = `
-        <div class="alert alert-${type} alert-dismissible fade show" role="alert">
-          ${message}
+        <div class="alert alert-${type} alert-dismissible fade show fade-in-down" role="alert">
+          <strong>${iconMap[type] || ''}</strong> ${message}
           <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
         </div>
       `;
     }
   </script>
 </body>
-</html> 
+</html>
