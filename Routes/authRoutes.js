@@ -4,6 +4,7 @@ const jwt = require("jsonwebtoken");
 const crypto = require("crypto");
 const User = require("../models/User");
 const sendEmail = require("../utils/sendEmail");
+const { emailVerificationTemplate } = require("../utils/emailTemplates");
 const authMiddleware = require("../Middleware/authMiddleware");
 require("dotenv").config();
 const EmailVerificationToken = require("../Models/EmailVerificationToken");
@@ -59,13 +60,12 @@ router.post("/register", async (req, res) => {
 
     // Send verification email
     const verifyUrl = `${process.env.BASE_URL}/api/auth/verify-email/${tokenValue}`;
-    //const verifyUrl = `http://localhost:3000/verify-email/${tokenValue}`;
-    //const verifyUrl = `https://dancing-pithivier-141352.netlify.app/verify-email/${tokenValue}`;
+    const firstName = name.split(" ")[0];
     await sendEmail(
       email,
-      "Verify Your Email",
-      `<h3>Click the link below to verify your email:</h3><a href="${verifyUrl}">${verifyUrl}</a><br><br> This link will expire in 1 hour.`,
-      "onboarding" // Use onboarding email address
+      "Verify Your Email - Outsolvi",
+      emailVerificationTemplate(verifyUrl, firstName),
+      "onboarding"
     );
 
     res
@@ -229,13 +229,12 @@ router.post("/resend-verification", async (req, res) => {
     });
 
     const verifyUrl = `${process.env.BASE_URL}/api/auth/verify-email/${tokenValue}`;
-    //const verifyUrl = `http://localhost:3000/verify-email/${tokenValue}`;
-    //const verifyUrl = `https://dancing-pithivier-141352.netlify.app/verify-email/${tokenValue}`;
+    const firstName = user.name.split(" ")[0];
     await sendEmail(
       email,
-      "New Verification Link",
-      `<h3>Click the link below to verify your email:</h3><a href="${verifyUrl}">${verifyUrl}</a><br><br> This link will expire in 1 hour.`,
-      "onboarding" // Use onboarding email address
+      "Verify Your Email - Outsolvi",
+      emailVerificationTemplate(verifyUrl, firstName),
+      "onboarding"
     );
 
     res.json({ message: "A new verification email has been sent." });

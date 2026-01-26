@@ -3,6 +3,7 @@ const bcrypt = require("bcryptjs");
 const crypto = require("crypto");
 const { Invite, GroupMember, Group, User } = require("../Models");
 const sendEmail = require("../utils/sendEmail");
+const { teamInvitationTemplate } = require("../utils/emailTemplates");
 const authMiddleware = require("../Middleware/authMiddleware");
 
 const router = express.Router();
@@ -46,15 +47,12 @@ router.post("/", authMiddleware, async (req, res) => {
       });
   
      const inviteLink = `${process.env.BASE_URL}/signup?token=${token}`;
-      //const inviteLink = `https://dancing-pithivier-141352.netlify.app/signup?token=${token}`;
-  
+
       await sendEmail(
         email,
-        `Invitation to join ${group.name}`,
-        `<p>You have been invited to join <strong>${group.name}</strong> managed by <strong>${group.manager_name}</strong> (<strong>${group.manager_email}</strong>).</p>
-         <p>Click the link below to accept the invitation:</p>
-         <a href="${inviteLink}">${inviteLink}</a>`,
-        "invitation" // Use invitation email address
+        `Team Invitation - ${group.name} - Outsolvi`,
+        teamInvitationTemplate(inviteLink, group.name, group.manager_name, group.manager_email, role),
+        "invitation"
       );
   
       res.json({ message: "Invite sent successfully!", inviteId: newInvite.id });
